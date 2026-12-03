@@ -1,12 +1,11 @@
 services:
   - type: web
     name: lunatv
-    runtime: image
-    image:
-      url: ghcr.io/szemeng76/lunatv:latest
+    runtime: docker
+    dockerfilePath: ./Dockerfile
     numInstances: 1
     plan: free
-    healthCheckPath: /
+    healthCheckPath: /api/healthz
     envVars:
       - key: USERNAME
         sync: false

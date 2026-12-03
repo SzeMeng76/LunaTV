@@ -1,0 +1,36 @@
+services:
+  lunatv:
+    build: .
+    restart: unless-stopped
+    ports:
+      - '${LUNATV_BIND:-127.0.0.1}:${LUNATV_PORT:-3000}:3000'
+    environment:
+      USERNAME: '${USERNAME:?Set USERNAME in .env.deploy.local}'
+      PASSWORD: '${PASSWORD:?Set PASSWORD in .env.deploy.local}'
+      NEXT_PUBLIC_STORAGE_TYPE: redis
+      REDIS_URL: redis://redis:6379
+      SITE_BASE: '${SITE_BASE:-http://localhost:3000}'
+      DISABLE_HERO_TRAILER: '${DISABLE_HERO_TRAILER:-true}'
+    healthcheck:
+      test: ['CMD', 'node', '-e', 'fetch("http://127.0.0.1:3000/api/healthz", {signal:AbortSignal.timeout(4000)}).then(async r=>{if(!r.ok||(await r.json()).ok!==true)process.exit(1)}).catch(()=>process.exit(1))']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      redis:
+        condition: service_healthy
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - lunatv-redis:/data
+
+volumes:
+  lunatv-redis:

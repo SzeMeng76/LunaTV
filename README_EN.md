@@ -67,7 +67,7 @@ This project is for educational purposes only. Do not use for commercial purpose
 - **Multi-Audio Track Support**: Auto-select browser-compatible audio tracks for Emby playback with track switching; custom X-Emby-Authorization header support
 - **Video Resolution Filtering**: Auto-infer video stream resolution with resolution-based source filtering
 - **HLS Concurrent Segment Prefetch**: Prefetches the next 2-3 segments alongside the main load for 2-4x faster buffering; 50MB cache cap and failure circuit breaker, ad filtering preserved
-- **Chunked Segment Download**: TS segments over 512KB are split into 4 concurrent Range requests to bypass per-connection speed limits
+- **Chunked Segment Download**: Range-capable sources can use a two-way split for 2–32 MiB segments. All requests count against one per-task concurrency limit.
 
 ### 🔔 Content Tracking System
 

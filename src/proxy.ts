@@ -237,6 +237,7 @@ async function generateTrustedAuthCookie(request: NextRequest): Promise<NextResp
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname === '/api/healthz') return NextResponse.next();
 
   // 处理 /adult/ 路径前缀，重写为实际 API 路径
   if (pathname.startsWith('/adult/')) {

@@ -1,2 +1,9 @@
+.git
+.github
+node_modules
+.next
+.edgeone
+coverage
 .env
+.env.*
 .env*.local

@@ -196,7 +196,10 @@ async function fetchWithTimeout(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
+    return await fetch(url, {
+      ...init,
+      signal: init.signal ? AbortSignal.any([init.signal, controller.signal]) : controller.signal,
+    });
   } finally {
     clearTimeout(timer);
   }
@@ -281,6 +284,7 @@ export async function fetchWithValidatedRedirects(
       response.status < 400 &&
       response.headers.has('location')
     ) {
+      await response.body?.cancel().catch(() => undefined);
       if (i === maxRedirects) throw new Error('Too many redirects');
       const location = response.headers.get('location');
       if (!location) throw new Error('Redirect location missing');

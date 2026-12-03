@@ -1,8 +1,8 @@
 # ---- 第 1 阶段：安装依赖 ----
-FROM node:22-alpine AS deps
+FROM node:24-alpine AS deps
 
-# 启用 corepack 并激活 pnpm（Node20 默认提供 corepack）
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# 从 package.json 的 packageManager 读取锁定的 pnpm 版本。
+RUN corepack enable
 
 WORKDIR /app
 
@@ -10,21 +10,19 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 
 # 清理任何潜在的缓存并安装所有依赖（包括可选的原生模块）
-RUN pnpm store prune && pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile
 
 # ---- 第 2 阶段：构建项目 ----
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 # 安装构建工具以编译原生模块
 RUN apk add --no-cache python3 make g++
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN corepack enable
 WORKDIR /app
 
 # 复制package files先，确保依赖版本一致
 COPY package.json pnpm-lock.yaml ./
 # 复制依赖
 COPY --from=deps /app/node_modules ./node_modules
-# 验证依赖完整性，如果不匹配则重新安装
-RUN pnpm install --frozen-lockfile --offline || pnpm install --frozen-lockfile
 # 复制全部源代码
 COPY . .
 
@@ -35,7 +33,7 @@ ENV DOCKER_BUILD=true
 RUN pnpm run build
 
 # ---- 第 3 阶段：生成运行时镜像 ----
-FROM node:22-alpine AS runner
+FROM node:24-alpine AS runner
 
 # 安装 CA 证书以支持 HTTPS 请求
 RUN apk add --no-cache ca-certificates \
