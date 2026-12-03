@@ -1,0 +1,40 @@
+name: Media and deployment checks
+
+on:
+  push:
+    branches: [main, master, dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test streaming and range downloads
+        run: node --test scripts/tests/media.test.mjs
+      - name: Validate Docker Compose configuration
+        env:
+          USERNAME: ci
+          PASSWORD: ci-validation-only
+        run: docker compose config --quiet
+      - name: Build and check a local Compose deployment
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          USERNAME: ci
+          PASSWORD: ci-validation-only
+        run: |
+          docker compose up -d --build --wait --wait-timeout 90
+          node scripts/deploy-smoke.mjs http://127.0.0.1:3000
+      - name: Stop the CI-only deployment
+        if: ${{ always() && github.event_name == 'workflow_dispatch' }}
+        env:
+          USERNAME: ci
+          PASSWORD: ci-validation-only
+        run: docker compose down

@@ -26,9 +26,42 @@
 
 ---
 
+### Docker Compose：从当前源码构建（VPS、NAS、局域网）
+
+与下面的预构建镜像示例不同，仓库根目录的 `compose.yaml` **构建当前分支**，包含分片修复。它使用 Redis 持久卷保存应用数据，Redis 不发布端口；LunaTV 默认仅监听主机回环地址，适合接在 HTTPS 反向代理后面。
+
+在仓库根目录运行；先编辑 `.env.deploy.local` 中的 `USERNAME`、`PASSWORD` 和 `SITE_BASE`：
+
+```bash
+cp .env.deploy.example .env.deploy.local
+# 编辑 .env.deploy.local，填入登录密码，并在有域名时设置最终 HTTPS 地址。
+docker compose --env-file .env.deploy.local config --quiet
+docker compose --env-file .env.deploy.local up -d --build --wait
+docker compose --env-file .env.deploy.local ps
+```
+
+默认地址为 `http://localhost:3000`。按需用 `LUNATV_BIND` / `LUNATV_PORT` 调整宿主机监听地址和端口，同步调整 `SITE_BASE`。已有部署不要把存储直接换成一个空 Redis；继续用原数据库或先做迁移。停止或重建容器时保留数据卷。
+
+### 跨平台部署后的验收
+
+- **EdgeOne Pages**：继续用本仓库的 EdgeOne Workflow / `.edgeone` 产物；分片修复是共用源码，不需要额外打开 CDN 开关。
+- **Vercel**：从修改后的仓库按 Next.js 预设重新构建，使用 Upstash 等外部存储。
+- **Render**：新建 Blueprint 会让 `render.yaml` 从仓库的 `Dockerfile` 构建，避免拉旧镜像；使用原有 Image Service 的用户需另建 Docker 源码服务，继续连接原数据库，验收通过后再切流量。
+- **通用 Docker 平台**：直接从修改后的分支构建仓库根目录的 `Dockerfile`；继续使用部署原有数据库配置。已在用 Compose 的用户可以只更新镜像，不必迁移数据。
+
+部署后可用 Node.js 22+ 检测存活接口。同一个命令可在各个平台使用：
+
+```bash
+node scripts/deploy-smoke.mjs https://your-site.example
+# 可选的第二个参数：你控制的、允许公开访问且支持 Range 的短测试分片。
+node scripts/deploy-smoke.mjs https://your-site.example https://media.example/sample.ts
+```
+
+`/api/healthz` 只检查进程存活，不检查 Redis 或上游。第二项验证实际部署链路能否返回 `206`、正确的 `Content-Range` 和 1 字节响应体。直连的跨域 `#EXT-X-BYTERANGE` 资源需要让浏览器读取 `Content-Range`。不要给鉴权媒体或动态分片 API 配置强制共享缓存。
+
 ### 🐳 Docker 自托管部署
 
-本项目**仅支持 Docker 或其他基于 Docker 的平台**部署（如 Dockge、Portainer、Komodo 等）。
+下列镜像示例适用于 Docker 及 Dockge、Portainer、Komodo 等容器平台。若需要本分支修改，从源码构建而非继续拉取旧镜像。
 
 ### 📦 推荐部署方案：Kvrocks 存储
 
